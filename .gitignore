@@ -8,3 +8,5 @@ original.json
 .cache/
 .claude/
 .codex/
+/build/
+.DS_Store

@@ -1,9 +1,18 @@
 #!/usr/bin/python3
-import base64, calendar, datetime, json, os, subprocess, sys, tempfile, time
+import base64, calendar, datetime, json, os, shlex, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 home = Path.home()
-base = home / '.local/share/plasma/plasmoids/local.pocket.autousage'
+if sys.platform == 'darwin':
+    os.environ['PATH'] = os.pathsep.join([str(home/'.local/bin'), '/opt/homebrew/bin',
+        '/usr/local/bin', '/Applications/Codex.app/Contents/Resources', os.environ.get('PATH','')])
+
+def cli(name):
+    return shutil.which(name) or str(home/'.local/bin'/name)
+
+def parse_date(value):
+    # Apple's Command Line Tools can provide Python 3.9.
+    return datetime.datetime.fromisoformat(value.replace('Z', '+00:00') if isinstance(value,str) else value)
 cache = home / '.cache/pocket-usage'
 config = home / '.config/pocket-usage'
 config.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -40,6 +49,8 @@ def hook(remove=False):
     path = home/'.claude/settings.json'
     settings = json.loads(path.read_text())
     cmd = 'python3 "$HOME/.local/share/plasma/plasmoids/local.pocket.autousage/contents/scripts/usage.py" capture'
+    if sys.platform == 'darwin':
+        cmd = shlex.join([sys.executable, str(Path(__file__).resolve()), 'capture'])
     current = settings.get('statusLine', {})
     if remove:
         if current.get('command') != cmd:
@@ -59,7 +70,7 @@ def row(minutes, used, reset):
                 left=max(0,min(100,round(100-float(used),1))), reset=int(reset or 0))
 
 def codex():
-    process=subprocess.Popen([home/'.local/bin/codex','app-server'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,cwd=cache,text=True)
+    process=subprocess.Popen([cli('codex'),'app-server'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,cwd=cache,text=True)
     def send(method, **args):
         print(json.dumps(dict(method=method,**args)),file=process.stdin,flush=True)
     try:
@@ -87,7 +98,7 @@ def codex_period():
     try:
         token=read(home/'.codex/auth.json')['tokens']['id_token']
         info=json.loads(base64.urlsafe_b64decode(token.split('.')[1]+'==='))['https://api.openai.com/auth']
-        end=datetime.datetime.fromisoformat(info['chatgpt_subscription_active_until'])
+        end=parse_date(info['chatgpt_subscription_active_until'])
         if end.timestamp()>time.time():
             return int(end.timestamp())
     except (ValueError,IndexError,TypeError,KeyError,AttributeError):
@@ -115,7 +126,7 @@ def claude_data(plan):
         for key,minutes in [('five_hour',300),('seven_day',10080)]:
             metrics=(recent.get('utilization') or {}).get(key) or {}
             try:
-                reset=datetime.datetime.fromisoformat(metrics['resets_at']).timestamp()
+                reset=parse_date(metrics['resets_at']).timestamp()
                 used=metrics.get('utilization_precise')
                 result['rows'].append(row(minutes,metrics['utilization'] if used is None else used,reset))
             except (TypeError,ValueError,KeyError):
@@ -125,7 +136,7 @@ def claude_data(plan):
     if plan.get('tier') in ('max_5x','max_20x'):
         result['plan']='Max '+plan['tier'][4:-1]+'×'
     try:
-        start=datetime.datetime.fromisoformat(account['subscriptionCreatedAt'])
+        start=parse_date(account['subscriptionCreatedAt'])
         if plan.get('name')=='max' and account.get('billingType')=='stripe_subscription':
             result['estimate']=estimated_month(start,datetime.datetime.now(start.tzinfo))
     except (KeyError,ValueError,TypeError):
@@ -151,7 +162,7 @@ def collect(force):
     plan=read(cache/'plan.json')
     if force or time.time()-plan.get('stamp',0)>900:
         try:
-            auth=json.loads(subprocess.check_output([home/'.local/bin/claude','auth','status','--json'],timeout=7,stderr=subprocess.DEVNULL))
+            auth=json.loads(subprocess.check_output([cli('claude'),'auth','status','--json'],timeout=7,stderr=subprocess.DEVNULL))
             plan=dict(name=auth.get('subscriptionType') or '',tier=auth.get('planTier'),signedOut=not auth.get('loggedIn'),stamp=int(time.time()))
             save(cache/'plan.json',plan)
             if not auth.get('loggedIn'):

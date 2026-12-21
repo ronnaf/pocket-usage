@@ -1,0 +1,17 @@
+name: macOS
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash macos/build.sh
+      - run: '"build/Pocket Usage.app/Contents/MacOS/PocketUsage" --check'
+      - run: ditto -c -k --keepParent "build/Pocket Usage.app" build/Pocket-Usage.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pocket-Usage-macOS
+          path: build/Pocket-Usage.zip
