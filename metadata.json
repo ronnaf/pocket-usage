@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Id": "local.pocket.autousage",
+    "Name": "Pocket Usage",
+    "Icon": "office-chart-pie",
+    "Version": "1.6",
+    "Description": "Codex and Claude Code allowances",
+    "Category": "System Information",
+    "License": "MIT",
+    "Authors": [
+      {
+        "Name": "Pocket Usage"
+      }
+    ]
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.plasmoid
+.env*
+auth.json
+settings.json
+original.json
+.cache/
+.claude/
+.codex/
