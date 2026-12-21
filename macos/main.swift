@@ -197,7 +197,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(toggle)
         popover.behavior = .transient
         let host = NSHostingController(rootView: Dashboard(monitor: monitor))
-        host.sizingOptions = [.preferredContentSize, .intrinsicContentSize]
         popover.contentViewController = host
         observer = monitor.$accounts.receive(on: RunLoop.main).sink { [weak self] accounts in
             self?.draw(accounts)

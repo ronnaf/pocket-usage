@@ -1,10 +1,29 @@
 # Pocket Usage
 
-Pocket Usage is a KDE Plasma 6 panel widget for Codex and Claude Code. Click either percentage to see remaining allowances, local reset times and billing details. The panel shows the first active window for each provider and hides providers without a current reading.
+Pocket Usage shows Codex and Claude Code allowances in the macOS menu bar or KDE Plasma 6 panel. Click a percentage to see remaining allowances, local reset times and billing details. Each provider shows its first active window. Providers without a current reading are hidden.
 
 ![Pocket Usage showing example Codex and Claude Code allowances, reset times, and billing dates](docs/pocket-usage.png)
 
-## Installation
+## macOS
+
+Requires macOS 13 or later on Apple Silicon or Intel, Xcode Command Line Tools and Python 3.9 or later. Sign in to Codex and/or Claude Code first. To build and install from the repository root:
+
+    bash macos/build.sh
+    mkdir -p "$HOME/Applications"
+    ditto "build/Pocket Usage.app" "$HOME/Applications/Pocket Usage.app"
+    open "$HOME/Applications/Pocket Usage.app"
+
+The app runs in the menu bar without a Dock icon. If neither CLI has a current reading, click **Pocket Usage** to see connection status. For automatic startup, add the app in System Settings → General → Login Items. Quit the app before reinstalling.
+
+The reader checks `~/.local/bin`, both common Homebrew prefixes and the Codex desktop app. If you installed a CLI through a shell version manager, make sure its executable and runtime are available outside your interactive shell.
+
+The Claude cache works without changing your settings. For optional status line integration, after installing the app run:
+
+    python3 "$HOME/Applications/Pocket Usage.app/Contents/Resources/usage.py" hook
+
+Before moving or deleting the app, run the same command with `unhook` in place of `hook` to restore your original status line.
+
+## KDE Plasma installation
 
 Use a KDE host terminal with Python 3.11+, Git, `kpackagetool6`, and the Plasma 5 Support executable data engine. The reader expects signed-in CLIs at `~/.local/bin/codex` and `~/.local/bin/claude`.
 
@@ -31,7 +50,7 @@ The widget reads local data once a minute and on opening. It checks Codex throug
 
 The wrapper forwards the original status line input to the existing HUD. It saves only the account identifier, percentages, window lengths, reset times and timestamps from that input. The plan and Codex snapshot are also cached. Files in ~/.cache/pocket-usage are private to your user. Keep ~/.config/pocket-usage/original.json, the saved HUD command, until you undo the integration. The cache is local to this user and isn't separated by account.
 
-## Removal
+## KDE Plasma removal
 
 Run this before removing the widget to restore the previous Claude HUD command:
 
