@@ -6,12 +6,11 @@ Pocket Usage shows Codex and Claude Code allowances in the macOS menu bar or KDE
 
 ## macOS
 
-Requires macOS 13 or later on Apple Silicon or Intel, Xcode Command Line Tools and Python 3.9 or later. Sign in to Codex and/or Claude Code first. To build and install from the repository root:
+Requires macOS 13 or later on Apple Silicon or Intel, Xcode Command Line Tools and Python 3.9 or later. Sign in to Codex and/or Claude Code first. Double-click [Install.command](macos/Install.command) in a local checkout or run the following from Terminal:
 
-    bash macos/build.sh
-    mkdir -p "$HOME/Applications"
-    ditto "build/Pocket Usage.app" "$HOME/Applications/Pocket Usage.app"
-    open "$HOME/Applications/Pocket Usage.app"
+    git clone https://github.com/ronnaf/pocket-usage.git
+    cd pocket-usage
+    bash macos/Install.command
 
 The app runs in the menu bar without a Dock icon. If neither CLI has a current reading, click **Pocket Usage** to see connection status. For automatic startup, add the app in System Settings → General → Login Items. Quit the app before reinstalling.
 
