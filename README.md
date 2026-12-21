@@ -2,6 +2,8 @@
 
 Pocket Usage is a KDE Plasma 6 panel widget for Codex and Claude Code. Click either percentage to see remaining allowances, local reset times and billing details. The panel shows the first active window for each provider and hides providers without a current reading.
 
+![Pocket Usage showing example Codex and Claude Code allowances, reset times, and billing dates](docs/pocket-usage.png)
+
 ## Installation
 
 Use a KDE host terminal with Python 3.11+, Git, `kpackagetool6`, and the Plasma 5 Support executable data engine. The reader expects signed-in CLIs at `~/.local/bin/codex` and `~/.local/bin/claude`.
