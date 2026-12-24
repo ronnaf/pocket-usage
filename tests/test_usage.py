@@ -48,3 +48,23 @@ class UsageTest(unittest.TestCase):
         dt = datetime.datetime.fromisoformat
         self.assertEqual(self.reader.estimated_month(dt('2024-01-31'), dt('2024-02-01')),
                          dt('2024-02-29').timestamp())
+
+    def test_switcher_only_uses_selected_account(self):
+        (self.root/'.claude.json').write_text(json.dumps({'oauthAccount': {'accountUuid': 'personal'}}))
+        state = self.root/'.claude-account-switcher/state.json'
+        state.parent.mkdir()
+        usage = dict(checkedAt='2026-12-24T18:58:25.042087123+08:00', session=9,
+                     sessionReset='2099-01-01T12:50:00Z', weekly=3, weeklyReset='2099-01-02T22:00:00Z')
+        work = dict(uuid='work', plan='Team', usage=usage)
+        personal = dict(uuid='personal', plan='Max', usage=usage)
+        state.write_text(json.dumps(dict(accounts=[work, personal])))
+        self.assertEqual(self.reader.claude_data({})['rows'], [])
+        (self.reader.config/'use-account-switcher').touch()
+        with patch.object(self.reader.subprocess, 'run') as fetch:
+            result = self.reader.claude_data({})
+            self.assertEqual(result['plan'], 'Max')
+            self.assertEqual(self.reader.claude_data({'signedOut': True}), result)
+            self.assertEqual([r['left'] for r in result['rows']], [91, 97])
+            state.write_text(json.dumps(dict(accounts=[work])))
+            self.assertEqual(self.reader.claude_data({})['rows'], [])
+            fetch.assert_called_once()

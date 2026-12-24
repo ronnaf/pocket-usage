@@ -22,6 +22,14 @@ The Claude cache works without changing your settings. For optional status line 
 
 Before moving or deleting the app, run the same command with `unhook` in place of `hook` to restore your original status line.
 
+### Optional Claude Account Switcher integration
+
+If you use `~/Applications/claude-account-switcher`, run this after launching Pocket Usage once:
+
+    touch ~/.config/pocket-usage/use-account-switcher
+
+Pocket Usage runs the switcher with `-json` every five minutes and on **Refresh**. The switcher can refresh all saved accounts. Pocket Usage reads only the entry in `~/.claude-account-switcher/state.json` matching the account UUID in `~/.claude.json`, even when the CLI reports that it is signed out. Remove the `use-account-switcher` file to disable this integration.
+
 ## KDE Plasma installation
 
 Use a KDE host terminal with Python 3.11+, Git, `kpackagetool6`, and the Plasma 5 Support executable data engine. The reader expects signed-in CLIs at `~/.local/bin/codex` and `~/.local/bin/claude`.

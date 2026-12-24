@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-import base64, calendar, datetime, json, os, shlex, shutil, subprocess, sys, tempfile, time
+import base64, calendar, datetime, json, os, re, shlex, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 home = Path.home()
@@ -112,15 +112,52 @@ def estimated_month(start,now):
         if candidate>now:
             return int(candidate.timestamp())
 
-def claude_data(plan):
+def switcher_data(owner, force):
+    state = home/'.claude-account-switcher/state.json'
+    tool = home/'Applications/claude-account-switcher'
+    if not (config/'use-account-switcher').exists() or not state.is_file():
+        return {}
+    last = cache/'switcher-check'
+    try:
+        if force or not last.exists() or time.time() - last.stat().st_mtime >= 300:
+            last.touch()
+            subprocess.run([str(tool), '-json'], timeout=30,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    for entry in read(state).get('accounts') or []:
+        if entry.get('uuid') != owner:
+            continue
+        usage = entry.get('usage') or {}
+        try:
+            checked = re.sub(r'(\.\d{6})\d+', r'\1', usage['checkedAt'])
+            stamp = int(parse_date(checked).timestamp())
+        except (KeyError, TypeError, ValueError):
+            continue
+        rows = []
+        for key, minutes in [('session', 300), ('weekly', 10080)]:
+            try:
+                reset = parse_date(usage[key+'Reset']).timestamp()
+                if reset > time.time():
+                    rows.append(row(minutes, usage[key], reset))
+            except (KeyError, TypeError, ValueError):
+                continue
+        if rows:
+            return dict(plan=entry.get('plan'), stamp=stamp, rows=rows)
+    return {}
+
+def claude_data(plan, force=False):
     data=read(home/'.claude.json')
     account=data.get('oauthAccount') or {}
     owner=account.get('accountUuid')
     recent=data.get('cachedUsageUtilization') or {}
     capture_data=read(cache/'claude.json')
     result={'plan':plan.get('name'),'rows':[]}
-    if not owner or plan.get('signedOut'):
+    if not owner:
         return result
+    switched = switcher_data(owner, force)
+    if plan.get('signedOut'):
+        return switched or result
     if recent.get('accountUuid')==owner:
         result['stamp']=int(recent.get('fetchedAtMs',0)/1000)
         for key,minutes in [('five_hour',300),('seven_day',10080)]:
@@ -133,6 +170,8 @@ def claude_data(plan):
                 continue
     if capture_data.get('owner')==owner and capture_data.get('stamp',0)>result.get('stamp',0):
         result.update(rows=capture_data['rows'],stamp=capture_data['stamp'])
+    if switched and (not result['rows'] or switched['stamp'] > result.get('stamp', 0)):
+        result.update(switched)
     if plan.get('tier') in ('max_5x','max_20x'):
         result['plan']='Max '+plan['tier'][4:-1]+'×'
     try:
@@ -169,7 +208,7 @@ def collect(force):
                 (cache/'claude.json').unlink(missing_ok=True)
         except Exception:
             pass
-    cl=claude_data(plan)
+    cl=claude_data(plan,force)
     cx['periodEnd']=codex_period()
     for d in [cx,cl]:
         d['rows']=[r for r in d.get('rows',[]) if not r['reset'] or r['reset']>time.time()]
